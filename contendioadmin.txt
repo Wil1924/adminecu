@@ -1,0 +1,826 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  LayoutDashboard, 
+  Users, 
+  Car, 
+  Satellite, 
+  Link as LinkIcon, 
+  Settings, 
+  LogOut, 
+  Menu, 
+  X,
+  Search,
+  Plus,
+  Cpu,
+  Database,
+  ShieldCheck,
+  AlertCircle,
+  CheckCircle,
+  BarChart3,
+  Map,
+  MapPin,
+  Navigation,
+  Bell,
+  Radio,
+  Phone,
+  Power,
+  Terminal, 
+  FileText, 
+  CreditCard, 
+  Lock, 
+  Unlock, 
+  RefreshCw, 
+  Battery, 
+  Signal, 
+  Key, 
+  Eye,
+  EyeOff,
+  UserCheck,
+  Activity,
+  Calendar,
+  Download,
+  Filter,
+  AlertTriangle,
+  History,
+  Wrench,
+  ArrowLeft,
+  Smartphone,
+  TrendingUp,
+  DollarSign,
+  FileCheck,
+  Briefcase,
+  ClipboardList,
+  Wifi
+} from 'lucide-react';
+
+// --- MOCK DATA ---
+const MOCK_CLIENTS = [
+  { 
+    id: 1, 
+    name: 'Juan Pérez', 
+    cedula: '1712345678', 
+    phone: '0991234567', 
+    address: 'Av. Amazonas y Naciones Unidas, Quito',
+    contractStatus: 'Vigente', 
+    contractSigned: true, 
+    contractStart: '2023-10-15',
+    contractExpires: '2025-10-15',
+    paymentStatus: 'Al día',
+    safeWord: 'Lobo Alfa', 
+    emergencyContact: 'María Pérez (Esposa) - 0998877665',
+    vehicles: ['PBA-1234', 'PDD-5566'],
+    history: [
+      { date: '2023-11-10', type: 'Mantenimiento', desc: 'Cambio de equipo GPS por garantía.', tech: 'Carlos T.' },
+      { date: '2023-10-15', type: 'Instalación', desc: 'Instalación inicial Hino GH.', tech: 'Roberto M.' }
+    ]
+  },
+  { 
+    id: 2, 
+    name: 'Logística Rapida S.A.', 
+    cedula: '1790011223001', 
+    phone: '022445566', 
+    address: 'Parque Industrial, Bodega 4',
+    contractStatus: 'Vencido', 
+    contractSigned: false,
+    contractStart: '2021-11-01',
+    contractExpires: '2023-11-01',
+    paymentStatus: 'Mora 2 meses',
+    safeWord: 'Gerencia2024',
+    emergencyContact: 'Jefe de Seguridad - 0987654321',
+    vehicles: ['IAA-9900', 'GDA-4455'],
+    history: [
+      { date: '2024-01-05', type: 'Soporte', desc: 'Cliente reporta falla de señal en zona montañosa.', tech: 'Mesa Ayuda' }
+    ]
+  },
+  { 
+    id: 99, 
+    name: 'Cliente Prueba Demo', 
+    cedula: '1234567890', 
+    phone: '0999999999', 
+    address: 'Calle de Pruebas 123, Laboratorio',
+    contractStatus: 'Vigente', 
+    contractSigned: true,
+    contractStart: '2024-01-01',
+    contractExpires: '2026-01-01',
+    paymentStatus: 'Al día',
+    safeWord: 'CÓDIGO ROJO', 
+    emergencyContact: 'Soporte Técnico - 1800-AYUDA',
+    vehicles: ['TEST-001', 'TEST-002'],
+    history: [
+      { date: '2024-02-20', type: 'Cambio Vehículo', desc: 'Desinstalación de Mazda BT50 e instalación en Toyota Hilux.', tech: 'Juan G.' },
+      { date: '2024-01-01', type: 'Alta', desc: 'Creación de cuenta y asignación de usuarios.', tech: 'Admin IT' }
+    ]
+  },
+];
+
+const MOCK_VEHICLES = [
+  { id: 1, brand: 'Hino', model: 'GH', plate: 'PBA-1234', chassis: 'HJKA8892...', imei: '866750044556677', status: 'moving', lastReport: 'Hace 10s', signal: 100, speed: 65, location: 'Av. Simón Bolívar, Quito', ignition: true, voltage: '24.5V', satellites: 12, gsm: '4G', ownerId: 1, lat: -0.18, lng: -78.48 },
+  { id: 2, brand: 'Chevrolet', model: 'D-Max', plate: 'PCD-5678', chassis: 'CHV99283...', imei: '866750044556688', status: 'stopped', lastReport: 'Hace 15 min', signal: 80, speed: 0, location: 'Bodega Central', ignition: false, voltage: '12.6V', satellites: 9, gsm: '3G', ownerId: 2, lat: -0.20, lng: -78.50 },
+  { id: 3, brand: 'Kenworth', model: 'T800', plate: 'IAA-9900', chassis: 'KWT11223...', imei: '866750044556699', status: 'alarm', lastReport: 'Hace 1 min', signal: 60, speed: 85, location: 'Vía a la Costa, Guayaquil', ignition: true, voltage: '24.1V', satellites: 14, gsm: '4G', ownerId: 2, lat: -2.18, lng: -79.90 },
+  { id: 4, brand: 'Toyota', model: 'Hilux', plate: 'TEST-001', chassis: 'TYT-TEST-01', imei: '866750044550001', status: 'moving', lastReport: 'Hace 2s', signal: 95, speed: 45, location: 'Lab Pruebas', ignition: true, voltage: '13.5V', satellites: 10, gsm: '4G', ownerId: 99, lat: -0.15, lng: -78.40 },
+  { id: 5, brand: 'Kia', model: 'Sportage', plate: 'TEST-002', chassis: 'KIA-TEST-02', imei: '866750044550002', status: 'offline', lastReport: 'Hace 2d', signal: 0, speed: 0, location: 'Taller', ignition: false, voltage: '0V', satellites: 0, gsm: 'No Signal', ownerId: 99, lat: -0.16, lng: -78.41 },
+];
+
+const MOCK_DEVICES = [
+  { id: 1, imei: '866750044556677', sim: '0991234567', model: 'Teltonika FMB920', status: 'Disponible' },
+  { id: 2, imei: '866750044556688', sim: '0997654321', model: 'Queclink GL300', status: 'Disponible' },
+  { id: 3, imei: '866750044556699', sim: '0981122334', model: 'Ruptela Eco4', status: 'Mantenimiento' },
+];
+
+const MOCK_ALERTS = [
+  { id: 1, type: 'panic', vehicle: 'Kenworth T800 (IAA-9900)', plate: 'IAA-9900', time: '10:42 AM', message: 'Botón de Pánico presionado', priority: 'high' },
+  { id: 2, type: 'speed', vehicle: 'Hino GH (PBA-1234)', plate: 'PBA-1234', time: '10:30 AM', message: 'Exceso de velocidad (>90km/h)', priority: 'medium' },
+];
+
+// --- COMPONENTES AUXILIARES ---
+
+const Badge = ({ status }) => {
+  const styles = {
+    Activo: 'bg-green-100 text-green-700',
+    'En Línea': 'bg-green-100 text-green-700',
+    Pendiente: 'bg-yellow-100 text-yellow-700',
+    'En uso': 'bg-blue-100 text-blue-700',
+    Disponible: 'bg-slate-100 text-slate-700',
+    Mantenimiento: 'bg-red-100 text-red-700',
+    moving: 'bg-green-100 text-green-700',
+    stopped: 'bg-blue-100 text-blue-700',
+    alarm: 'bg-red-100 text-red-700 animate-pulse',
+    offline: 'bg-gray-100 text-gray-500',
+    'Al día': 'bg-emerald-100 text-emerald-800',
+    'Mora 2 meses': 'bg-rose-100 text-rose-800',
+    'Vigente': 'bg-blue-100 text-blue-800',
+    'Vencido': 'bg-orange-100 text-orange-800'
+  };
+  
+  const labels = {
+    moving: 'En Movimiento',
+    stopped: 'Detenido',
+    alarm: 'Alarma',
+    offline: 'Sin Señal',
+  };
+
+  return (
+    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide whitespace-nowrap ${styles[status] || 'bg-gray-100 text-gray-600'}`}>
+      {labels[status] || status}
+    </span>
+  );
+};
+
+const SimpleBarChart = ({ data, color = 'bg-blue-500' }) => (
+  <div className="flex items-end gap-2 h-32 mt-4">
+    {data.map((val, i) => (
+      <div key={i} className="flex-1 flex flex-col justify-end group cursor-pointer">
+        <div className={`w-full ${color} rounded-t opacity-70 group-hover:opacity-100 transition-all`} style={{ height: `${val}%` }}></div>
+      </div>
+    ))}
+  </div>
+);
+
+// --- DASHBOARDS POR ROL ---
+
+const GeneralDashboard = () => (
+   <div className="space-y-6">
+    <h2 className="text-2xl font-bold text-slate-800">Panel General IT</h2>
+    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
+         <div><p className="text-sm font-medium text-slate-500">Total Flota</p><h3 className="text-2xl font-bold text-slate-800 mt-1">1,245</h3></div>
+         <div className="p-3 rounded-full bg-blue-600"><Car className="w-6 h-6 text-white"/></div>
+      </div>
+      <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
+         <div><p className="text-sm font-medium text-slate-500">GPS Online</p><h3 className="text-2xl font-bold text-slate-800 mt-1">1,100</h3></div>
+         <div className="p-3 rounded-full bg-green-500"><Satellite className="w-6 h-6 text-white"/></div>
+      </div>
+      <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
+         <div><p className="text-sm font-medium text-slate-500">Alertas Activas</p><h3 className="text-2xl font-bold text-slate-800 mt-1">2</h3></div>
+         <div className="p-3 rounded-full bg-red-500"><AlertCircle className="w-6 h-6 text-white"/></div>
+      </div>
+    </div>
+  </div>
+);
+
+const OpsDashboard = () => (
+    <div className="space-y-6 animate-in fade-in">
+        <h2 className="text-2xl font-bold text-slate-800">Centro de Operaciones</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
+                <div><p className="text-sm font-bold text-slate-500 uppercase">Clientes Activos</p><h3 className="text-3xl font-bold text-slate-800 mt-1">842</h3></div>
+                <div className="p-4 rounded-full bg-blue-50 text-blue-600"><Users size={24}/></div>
+            </div>
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
+                <div><p className="text-sm font-bold text-slate-500 uppercase">Instalaciones (Mes)</p><h3 className="text-3xl font-bold text-slate-800 mt-1">45</h3></div>
+                <div className="p-4 rounded-full bg-orange-50 text-orange-600"><Wrench size={24}/></div>
+            </div>
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
+                <div><p className="text-sm font-bold text-slate-500 uppercase">Tickets Soporte</p><h3 className="text-3xl font-bold text-slate-800 mt-1">12</h3></div>
+                <div className="p-4 rounded-full bg-red-50 text-red-600"><AlertTriangle size={24}/></div>
+            </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                <h3 className="font-bold text-slate-700 mb-2">Rendimiento de Instalaciones (Semanal)</h3>
+                <SimpleBarChart data={[30, 45, 60, 20, 80, 55, 40]} color="bg-blue-500" />
+            </div>
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                <h3 className="font-bold text-slate-700 mb-2">Alertas de Pánico (Semanal)</h3>
+                <SimpleBarChart data={[10, 5, 15, 8, 2, 12, 5]} color="bg-red-500" />
+            </div>
+        </div>
+    </div>
+);
+
+const SalesDashboard = () => (
+    <div className="space-y-6 animate-in fade-in">
+        <h2 className="text-2xl font-bold text-slate-800">Panel Comercial y Financiero</h2>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                <p className="text-xs font-bold text-slate-500 uppercase">Pendientes Facturación</p>
+                <h3 className="text-2xl font-bold text-slate-800 mt-2">15 Clientes</h3>
+                <div className="w-full bg-slate-100 rounded-full h-1.5 mt-3"><div className="bg-yellow-400 h-1.5 rounded-full" style={{width: '30%'}}></div></div>
+            </div>
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                <p className="text-xs font-bold text-slate-500 uppercase">Cartera Vencida</p>
+                <h3 className="text-2xl font-bold text-red-600 mt-2">$ 2,450.00</h3>
+                <p className="text-xs text-slate-400 mt-1">5 Clientes en mora</p>
+            </div>
+             <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                <p className="text-xs font-bold text-slate-500 uppercase">Nuevos Contratos</p>
+                <h3 className="text-2xl font-bold text-green-600 mt-2">8</h3>
+                <p className="text-xs text-slate-400 mt-1">Este mes</p>
+            </div>
+             <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                <p className="text-xs font-bold text-slate-500 uppercase">Meta Ventas</p>
+                <h3 className="text-2xl font-bold text-blue-600 mt-2">85%</h3>
+                <div className="w-full bg-slate-100 rounded-full h-1.5 mt-3"><div className="bg-blue-600 h-1.5 rounded-full" style={{width: '85%'}}></div></div>
+            </div>
+        </div>
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+             <div className="flex justify-between items-center mb-6">
+                <h3 className="font-bold text-slate-800">Gestión de Cobranzas Prioritaria</h3>
+                <button className="text-blue-600 text-sm font-bold hover:underline">Ver Todo</button>
+             </div>
+             <table className="w-full text-sm text-left">
+                <thead className="bg-slate-50 text-slate-500 uppercase font-bold text-xs">
+                    <tr><th className="p-3">Cliente</th><th className="p-3">Monto Deuda</th><th className="p-3">Tiempo Mora</th><th className="p-3">Acción</th></tr>
+                </thead>
+                <tbody>
+                    <tr className="border-b"><td className="p-3 font-medium">Logística Rápida S.A.</td><td className="p-3 font-bold text-red-600">$ 450.00</td><td className="p-3"><span className="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-bold">60 Días</span></td><td className="p-3"><button className="text-blue-600 hover:underline">Contactar</button></td></tr>
+                </tbody>
+             </table>
+        </div>
+    </div>
+);
+
+// --- DASHBOARD JEFE DE PRODUCTO (NUEVO) ---
+const ProductDashboard = () => (
+  <div className="space-y-6 animate-in fade-in">
+    <div className="flex justify-between items-center">
+        <h2 className="text-2xl font-bold text-slate-800">Gestión de Producto y Hardware</h2>
+        <div className="bg-green-100 text-green-800 px-4 py-1 rounded-full text-sm font-bold flex items-center gap-2">
+            <Activity size={16}/> Sistema Operativo Normal
+        </div>
+    </div>
+    
+    {/* Product KPIs */}
+    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+       <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+          <p className="text-xs font-bold text-slate-500 uppercase">Health Score Flota</p>
+          <h3 className="text-3xl font-bold text-green-600 mt-2">98.5%</h3>
+          <p className="text-xs text-slate-400 mt-1">Dispositivos operativos</p>
+       </div>
+       <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+          <p className="text-xs font-bold text-slate-500 uppercase">Fallas Críticas</p>
+          <h3 className="text-3xl font-bold text-red-600 mt-2">12</h3>
+          <p className="text-xs text-slate-400 mt-1">Requieren revisión técnica</p>
+       </div>
+       <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+          <p className="text-xs font-bold text-slate-500 uppercase">Pendiente Vinculación</p>
+          <h3 className="text-3xl font-bold text-orange-500 mt-2">45</h3>
+          <p className="text-xs text-slate-400 mt-1">Equipos en bodega</p>
+       </div>
+       <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+          <p className="text-xs font-bold text-slate-500 uppercase">Consumo Datos Prom.</p>
+          <h3 className="text-3xl font-bold text-blue-600 mt-2">12 MB</h3>
+          <p className="text-xs text-slate-400 mt-1">Por dispositivo/mes</p>
+       </div>
+    </div>
+
+    {/* Shortcuts & Stats */}
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+            <h3 className="font-bold text-slate-700 mb-4">Validación Técnica</h3>
+            <div className="p-4 bg-slate-50 rounded-lg border border-slate-200 mb-4">
+                <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-bold text-slate-600">Calidad de Señal GSM Global</span>
+                    <span className="text-sm font-bold text-green-600">Alta</span>
+                </div>
+                <div className="w-full bg-slate-200 rounded-full h-2">
+                    <div className="bg-green-500 h-2 rounded-full" style={{width: '92%'}}></div>
+                </div>
+            </div>
+            <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-bold text-slate-600">Firmware Actualizado</span>
+                    <span className="text-sm font-bold text-blue-600">88%</span>
+                </div>
+                <div className="w-full bg-slate-200 rounded-full h-2">
+                    <div className="bg-blue-500 h-2 rounded-full" style={{width: '88%'}}></div>
+                </div>
+            </div>
+        </div>
+        
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+            <h3 className="font-bold text-slate-700 mb-4">Rendimiento por Modelo</h3>
+            <table className="w-full text-sm text-left">
+                <thead>
+                    <tr className="text-xs text-slate-400 uppercase border-b border-slate-100">
+                        <th className="pb-2">Modelo</th>
+                        <th className="pb-2">Cant.</th>
+                        <th className="pb-2 text-right">Fallas %</th>
+                    </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                    <tr><td className="py-2 font-medium">Teltonika FMB920</td><td className="py-2">850</td><td className="py-2 text-right text-green-600">0.5%</td></tr>
+                    <tr><td className="py-2 font-medium">Queclink GL300</td><td className="py-2">300</td><td className="py-2 text-right text-yellow-600">1.2%</td></tr>
+                    <tr><td className="py-2 font-medium">Ruptela Eco4</td><td className="py-2">95</td><td className="py-2 text-right text-red-600">4.5%</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+  </div>
+);
+
+// --- MÓDULOS DE FUNCIONALIDAD ---
+
+// Módulo de Vinculación (Provisioning)
+const LinkerModule = () => {
+  const [activeStep, setActiveStep] = useState(1);
+  const [formData, setFormData] = useState({ vehicle: '', device: '', sim: '' });
+
+  return (
+    <div className="max-w-4xl mx-auto animate-in fade-in">
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-2xl font-bold text-slate-800">Provisioning y Vinculación</h2>
+        <div className="text-sm text-slate-500">Paso {activeStep} de 2</div>
+      </div>
+
+      <div className="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
+        <div className="bg-slate-50 p-4 border-b border-slate-200 flex justify-between px-10">
+          {[1, 2].map((step) => (
+            <div key={step} className="flex flex-col items-center">
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${activeStep >= step ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'}`}>{step}</div>
+              <span className="text-xs mt-1 font-medium text-slate-600">{step === 1 ? 'Selección Hardware' : 'Confirmación'}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="p-8">
+          {activeStep === 1 && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 gap-6">
+                  <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-2">1. Seleccionar GPS (Disponible)</label>
+                      <div className="border rounded-lg max-h-48 overflow-y-auto">
+                          {MOCK_DEVICES.filter(d => d.status === 'Disponible').map(d => (
+                              <div key={d.imei} onClick={() => setFormData({...formData, device: d.imei})} className={`p-3 border-b cursor-pointer hover:bg-blue-50 ${formData.device === d.imei ? 'bg-blue-50 border-l-4 border-l-blue-600' : ''}`}>
+                                  <p className="font-bold text-sm">{d.model}</p>
+                                  <p className="text-xs text-slate-500">IMEI: {d.imei}</p>
+                              </div>
+                          ))}
+                      </div>
+                  </div>
+                  <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-2">2. Asignar SIM Card</label>
+                      <input type="text" placeholder="Ingresar ICCID o Número..." className="w-full p-3 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500" value={formData.sim} onChange={(e) => setFormData({...formData, sim: e.target.value})}/>
+                      <div className="mt-4 bg-orange-50 p-3 rounded text-xs text-orange-700 border border-orange-200">
+                          Nota: Asegúrese que la SIM tenga el plan de datos activo antes de vincular.
+                      </div>
+                  </div>
+              </div>
+            </div>
+          )}
+
+          {activeStep === 2 && (
+            <div className="text-center py-8">
+                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4 text-green-600"><CheckCircle size={32}/></div>
+                <h3 className="text-xl font-bold text-slate-800">Listo para Vincular</h3>
+                <p className="text-slate-500 mt-2 mb-6">Dispositivo <b>{formData.device}</b> con SIM <b>{formData.sim}</b></p>
+                <div className="flex justify-center gap-4">
+                    <button className="bg-slate-100 text-slate-700 px-6 py-2 rounded-lg font-bold" onClick={() => setActiveStep(1)}>Atrás</button>
+                    <button className="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold" onClick={() => alert("Vinculación Exitosa")}>Confirmar y Guardar</button>
+                </div>
+            </div>
+          )}
+
+          {activeStep === 1 && (
+              <div className="flex justify-end mt-6">
+                  <button onClick={() => setActiveStep(2)} disabled={!formData.device} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-bold disabled:opacity-50">Siguiente</button>
+              </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const InventoryModule = () => (
+   <div className="p-10 text-center text-slate-500">Módulo de Inventario (Ver código anterior)</div>
+);
+
+
+// --- MÓDULOS DE MONITOREO ---
+
+// 1. MAPA OPERATIVO
+const MonitoringMap = () => {
+    return <div className="p-10 text-center bg-slate-100 h-full flex items-center justify-center">
+        <div className="text-slate-500"><Map size={48} className="mx-auto mb-2 opacity-50"/><p>Mapa Operativo Activo</p></div>
+    </div>
+};
+
+// 2. GESTIÓN DE CLIENTES MEJORADA (CON SIGNAL CHECK Y READ-ONLY PARA VENTAS)
+const MonitoringClients = ({ userRole }) => {
+    const [searchQuery, setSearchQuery] = useState('');
+    const [clientData, setClientData] = useState(null);
+    const [showPassword, setShowPassword] = useState(false);
+    const [activeTab, setActiveTab] = useState('data');
+    const [commandVehicle, setCommandVehicle] = useState(null);
+
+    const isReadOnly = userRole === 'sales_chief';
+
+    const handleSearch = (e) => {
+        e.preventDefault();
+        const found = MOCK_CLIENTS.find(c => c.cedula.includes(searchQuery));
+        setClientData(found || null);
+        if(!found && searchQuery) alert("Cliente no encontrado.");
+    };
+
+    const resetSearch = () => {
+        setClientData(null);
+        setSearchQuery('');
+        setCommandVehicle(null);
+        setActiveTab('data');
+    };
+
+    const MiniCommandConsole = ({ vehicle }) => {
+        const [lastLog, setLastLog] = useState(null);
+        const sendCmd = (cmd) => {
+            if(isReadOnly) return; 
+            setLastLog(`Enviando ${cmd}...`);
+            setTimeout(() => setLastLog(`Respuesta: ACK_${cmd}_OK`), 1000);
+        };
+        
+        if (isReadOnly) return <div className="mt-2 bg-yellow-50 p-2 text-xs text-yellow-700 rounded border border-yellow-200">Modo visualización: No tiene permisos para enviar comandos.</div>;
+
+        return (
+            <div className="mt-2 bg-slate-900 rounded-lg p-3 text-white animate-in slide-in-from-top-2">
+                <div className="flex justify-between items-center mb-2 border-b border-slate-700 pb-1">
+                    <span className="text-[10px] font-mono font-bold text-orange-400">CONSOLA: {vehicle.plate}</span>
+                    <button onClick={() => setCommandVehicle(null)} className="text-slate-400 hover:text-white"><X size={12}/></button>
+                </div>
+                <div className="grid grid-cols-4 gap-2 mb-2">
+                    <button onClick={() => sendCmd('OPEN')} className="bg-slate-700 hover:bg-slate-600 py-1 rounded text-[9px] font-bold">ABRIR</button>
+                    <button onClick={() => sendCmd('CLOSE')} className="bg-slate-700 hover:bg-slate-600 py-1 rounded text-[9px] font-bold">CERRAR</button>
+                    <button onClick={() => sendCmd('CUT')} className="bg-red-900/50 hover:bg-red-900 text-red-200 py-1 rounded text-[9px] font-bold border border-red-800">CORTE</button>
+                    <button onClick={() => sendCmd('LOCATE')} className="bg-blue-900/50 hover:bg-blue-900 text-blue-200 py-1 rounded text-[9px] font-bold border border-blue-800">UBICAR</button>
+                </div>
+                <div className="font-mono text-[9px] h-4 text-green-400">{lastLog || 'Esperando comando...'}</div>
+            </div>
+        );
+    };
+
+    const SignalStatus = ({ vehicle }) => (
+        <div className="bg-slate-900 text-white p-3 rounded-lg flex items-center justify-between shadow-inner mb-3">
+            <div className="flex items-center gap-3">
+                <div className={`w-3 h-3 rounded-full animate-pulse ${vehicle.status === 'offline' ? 'bg-red-500' : 'bg-green-500'}`}></div>
+                <div>
+                    <p className="text-[10px] text-slate-400 uppercase font-bold">Estado Señal</p>
+                    <p className="text-xs font-bold">{vehicle.status === 'offline' ? 'SIN SEÑAL / OFF' : 'TRANSMITIENDO'}</p>
+                </div>
+            </div>
+            <div className="text-right">
+                <div className="flex items-center justify-end gap-1 mb-1">
+                    <Signal size={14} className={vehicle.signal > 50 ? 'text-green-400' : 'text-red-400'}/>
+                    <span className="text-xs font-mono">{vehicle.signal}% GSM</span>
+                </div>
+                <p className="text-[9px] text-slate-500">Ult. Reporte: {vehicle.lastReport}</p>
+            </div>
+        </div>
+    );
+
+    const ContractCheckbox = ({ signed }) => (
+        <div className={`flex items-center gap-2 px-3 py-1.5 rounded border ${signed ? 'bg-green-50 border-green-200 text-green-700' : 'bg-red-50 border-red-200 text-red-700'}`}>
+            {signed ? <FileCheck size={16}/> : <AlertTriangle size={16}/>}
+            <span className="text-xs font-bold">{signed ? 'CONTRATO FIRMADO' : 'PENDIENTE FIRMA'}</span>
+        </div>
+    );
+
+    if (!clientData) {
+        return (
+             <div className="flex flex-col items-center justify-center h-[calc(100vh-6rem)]">
+                <div className="max-w-xl w-full text-center">
+                    <div className="mb-6">
+                        <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-600"><UserCheck size={32} /></div>
+                        <h2 className="text-2xl font-bold text-slate-800">Gestión de Clientes</h2>
+                        <p className="text-slate-500 mt-2">Ingrese cédula o RUC para acceder a la ficha técnica.</p>
+                    </div>
+                    <form onSubmit={handleSearch} className="relative flex items-center shadow-lg rounded-xl overflow-hidden border border-slate-200">
+                        <div className="absolute left-4 text-slate-400"><Search size={20}/></div>
+                        <input type="text" className="w-full pl-12 pr-4 py-4 text-lg outline-none" placeholder="Ej: 1234567890" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} autoFocus />
+                        <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 font-bold transition-colors">BUSCAR</button>
+                    </form>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="h-[calc(100vh-6rem)] -m-8 bg-slate-50 flex flex-col">
+            <div className="bg-white border-b border-slate-200 px-8 py-4 flex justify-between items-center shadow-sm z-10">
+                <div className="flex items-center gap-4">
+                    <button onClick={resetSearch} className="p-2 hover:bg-slate-100 rounded-full text-slate-500 transition-colors" title="Nueva Búsqueda"><ArrowLeft size={24} /></button>
+                    <div>
+                        <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">{clientData.name}<Badge status={clientData.contractStatus} /></h2>
+                        <div className="flex items-center gap-3 mt-1">
+                             <p className="text-slate-400 font-mono text-sm">ID: {clientData.cedula}</p>
+                             <ContractCheckbox signed={clientData.contractSigned} />
+                        </div>
+                    </div>
+                </div>
+                <div className="text-right">
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Vigencia Contrato</p>
+                    <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                        <span>{clientData.contractStart}</span>
+                        <span className="text-slate-400">→</span>
+                        <span className={`${clientData.contractStatus === 'Vencido' ? 'text-red-600 font-bold' : 'text-slate-700'}`}>{clientData.contractExpires}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div className="flex flex-1 overflow-hidden">
+                <div className="w-64 bg-white border-r border-slate-200 pt-6">
+                    <nav className="space-y-1 px-2">
+                        <button onClick={() => setActiveTab('data')} className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors ${activeTab === 'data' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50'}`}><UserCheck size={18}/> Datos Generales</button>
+                        <button onClick={() => setActiveTab('fleet')} className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors ${activeTab === 'fleet' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50'}`}><Car size={18}/> Flota y Señal</button>
+                        <button onClick={() => setActiveTab('history')} className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors ${activeTab === 'history' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50'}`}><History size={18}/> Historial Técnico</button>
+                    </nav>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-8">
+                    {activeTab === 'data' && (
+                        <div className="max-w-4xl space-y-6 animate-in fade-in duration-300">
+                             <div className="grid grid-cols-2 gap-6">
+                                <div className="bg-red-50 border border-red-100 rounded-xl p-6">
+                                    <h4 className="text-red-800 font-bold flex items-center gap-2 mb-4"><ShieldCheck size={20}/> SEGURIDAD</h4>
+                                    <div className="space-y-4">
+                                        <div>
+                                            <label className="text-xs font-bold text-red-700 uppercase block mb-1">Palabra Clave</label>
+                                            <div className="flex gap-2">
+                                                <div className="flex-1 bg-white border border-red-200 rounded p-3 text-center font-mono font-bold text-lg text-slate-800 tracking-widest">{showPassword ? clientData.safeWord : '••••••••••'}</div>
+                                                <button onClick={() => setShowPassword(!showPassword)} className="bg-red-100 hover:bg-red-200 text-red-700 px-3 rounded transition-colors">{showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="bg-white border border-slate-200 rounded-xl p-6">
+                                    <h4 className="text-slate-700 font-bold flex items-center gap-2 mb-4"><CreditCard size={20}/> Facturación</h4>
+                                    <ul className="space-y-3 text-sm">
+                                        <li className="flex justify-between border-b border-slate-100 pb-2"><span className="text-slate-500">Estado Pagos:</span><Badge status={clientData.paymentStatus} /></li>
+                                        <li className="flex justify-between pt-1"><span className="text-slate-500">Forma de Pago:</span><span className="font-medium text-slate-800">Débito Bancario</span></li>
+                                    </ul>
+                                </div>
+                             </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'fleet' && (
+                        <div className="max-w-4xl animate-in fade-in duration-300">
+                            <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">Vehículos Asociados <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-xs">{clientData.vehicles.length}</span></h3>
+                            <div className="space-y-4">
+                                {clientData.vehicles.map((plate) => {
+                                    const fullVehicle = MOCK_VEHICLES.find(v => v.plate === plate) || { id: Math.random(), plate, brand: 'Desconocido', model: '', imei: '---', chassis: '---', status: 'offline', signal: 0, lastReport: 'Sin datos' };
+                                    
+                                    return (
+                                        <div key={fullVehicle.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow">
+                                            <div className="flex justify-between items-start mb-4">
+                                                <div className="flex items-center gap-4">
+                                                    <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600"><Car size={20}/></div>
+                                                    <div>
+                                                        <h4 className="font-bold text-slate-800 text-lg">{fullVehicle.plate}</h4>
+                                                        <p className="text-sm text-slate-500">{fullVehicle.brand} {fullVehicle.model}</p>
+                                                    </div>
+                                                </div>
+                                                {!isReadOnly && (
+                                                    <div className="flex gap-2">
+                                                        <button 
+                                                            onClick={() => setCommandVehicle(commandVehicle?.id === fullVehicle.id ? null : fullVehicle)}
+                                                            className={`py-1.5 px-3 rounded text-xs font-bold transition-colors border flex items-center gap-2 ${commandVehicle?.id === fullVehicle.id ? 'bg-slate-800 text-white' : 'bg-white text-slate-700 border-slate-300'}`}
+                                                        >
+                                                            <Terminal size={14}/> Comandos
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <SignalStatus vehicle={fullVehicle} />
+                                            {commandVehicle?.id === fullVehicle.id && !isReadOnly && (<MiniCommandConsole vehicle={fullVehicle} />)}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'history' && (
+                        <div className="max-w-4xl animate-in fade-in duration-300">
+                            <h3 className="text-lg font-bold text-slate-800 mb-6">Bitácora de Eventos</h3>
+                            <div className="relative border-l-2 border-slate-200 ml-4 space-y-8">
+                                {(clientData.history || []).map((event, i) => (
+                                    <div key={i} className="relative pl-8">
+                                        <div className="absolute -left-[9px] top-0 w-4 h-4 bg-white border-2 border-blue-500 rounded-full"></div>
+                                        <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
+                                            <div className="flex justify-between items-start mb-2"><span className="font-bold text-slate-800">{event.type}</span><span className="text-xs text-slate-500 font-medium bg-slate-100 px-2 py-1 rounded">{event.date}</span></div>
+                                            <p className="text-slate-600 text-sm mb-2">{event.desc}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+};
+
+// 3. GESTIÓN DE COMANDOS (MODO LECTURA PARA INVENTARIO)
+const MonitoringCommands = ({ readOnly }) => {
+    const [selectedVeh, setSelectedVeh] = useState(null);
+    const [logs, setLogs] = useState([]);
+    const logsEndRef = useRef(null);
+
+    const addLog = (type, msg) => {
+        const time = new Date().toLocaleTimeString();
+        setLogs(prev => [...prev, { time, type, msg }]);
+    };
+
+    const handleCommand = (cmd) => {
+        if(readOnly) return; 
+        addLog('out', `Enviando comando: ${cmd}...`);
+        setTimeout(() => addLog('in', `Respuesta: ACK_${cmd}_OK`), 1000);
+    };
+
+    return (
+        <div className="flex h-[calc(100vh-8rem)] bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+             {readOnly && (
+                 <div className="absolute top-20 right-4 bg-yellow-100 text-yellow-800 px-4 py-2 rounded-lg z-50 text-sm font-bold shadow-md border border-yellow-300">
+                    Modo Solo Lectura (Bodega)
+                 </div>
+             )}
+            <div className="w-1/4 border-r border-slate-200 flex flex-col">
+                 <div className="p-4 bg-slate-50 border-b"><h3 className="font-bold text-slate-700">Unidades</h3></div>
+                 <div className="flex-1 overflow-y-auto">
+                    {MOCK_VEHICLES.map(vh => (
+                        <div key={vh.id} onClick={() => { setSelectedVeh(vh); setLogs([]); }} className={`p-4 border-b cursor-pointer hover:bg-slate-50 ${selectedVeh?.id === vh.id ? 'bg-blue-50' : ''}`}>
+                            <p className="font-bold text-sm">{vh.plate}</p>
+                            <p className="text-xs text-slate-500">{vh.model}</p>
+                        </div>
+                    ))}
+                 </div>
+            </div>
+            <div className="w-3/4 flex flex-col bg-slate-900 text-white">
+                 <div className="flex-1 p-4 font-mono text-xs overflow-y-auto">
+                    {!selectedVeh && <div className="text-slate-500 text-center mt-10">Seleccione unidad para ver logs</div>}
+                    {logs.map((log, i) => <div key={i} className="mb-1"><span className="text-slate-500">[{log.time}]</span> {log.msg}</div>)}
+                 </div>
+                 <div className="p-4 bg-slate-800 border-t border-slate-700">
+                    <div className="grid grid-cols-4 gap-2">
+                        {['ABRIR', 'CERRAR', 'CORTE', 'RESET'].map(cmd => (
+                             <button 
+                                key={cmd} 
+                                disabled={readOnly || !selectedVeh} 
+                                onClick={() => handleCommand(cmd)}
+                                className={`py-2 rounded text-xs font-bold ${readOnly ? 'bg-slate-700 text-slate-500 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white'}`}
+                             >
+                                {cmd}
+                             </button>
+                        ))}
+                    </div>
+                 </div>
+            </div>
+        </div>
+    );
+};
+
+// --- APLICACIÓN PRINCIPAL ---
+
+export default function EcutrackAdmin() {
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [activeModule, setActiveModule] = useState('dashboard');
+  const [userRole, setUserRole] = useState('admin_it'); 
+
+  // Configuración de Permisos por Rol
+  const menuItems = [
+    // Dashboard
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin_it', 'ops_chief', 'sales_chief', 'product_chief'] },
+    
+    // Monitoreo (Ops Chief y Product Chief tienen acceso total)
+    { id: 'monitor_map', label: 'Mapa Operativo', icon: Map, roles: ['admin_it', 'monitoring_op', 'ops_chief', 'product_chief'] },
+    { id: 'monitor_clients', label: 'Gestión Clientes', icon: UserCheck, roles: ['admin_it', 'monitoring_op', 'ops_chief', 'sales_chief', 'product_chief'] },
+    { id: 'monitor_commands', label: 'Gestión Comandos', icon: Terminal, roles: ['admin_it', 'monitoring_op', 'ops_chief', 'inventory_chief', 'product_chief'] },
+
+    // Otros
+    { id: 'linker', label: 'Vinculación', icon: LinkIcon, roles: ['admin_it', 'ops_chief', 'product_chief'] },
+    { id: 'inventory', label: 'Inventario', icon: Satellite, roles: ['admin_it', 'inventory_chief', 'product_chief'] },
+    
+    { id: 'reports', label: 'Reportes', icon: BarChart3, roles: ['admin_it'] }, 
+  ];
+
+  const renderModule = () => {
+    switch(activeModule) {
+      case 'dashboard': 
+        if (userRole === 'ops_chief') return <OpsDashboard />;
+        if (userRole === 'sales_chief') return <SalesDashboard />;
+        if (userRole === 'product_chief') return <ProductDashboard />;
+        return <GeneralDashboard />;
+      
+      case 'monitor_map': return <MonitoringMap />;
+      
+      case 'monitor_clients': 
+        // Jefe de Ventas entra en modo solo lectura
+        return <MonitoringClients userRole={userRole} />;
+      
+      case 'monitor_commands': 
+        // Jefe de Bodega entra en modo solo lectura
+        return <MonitoringCommands readOnly={userRole === 'inventory_chief'} />;
+      
+      case 'linker': return <LinkerModule />;
+      case 'inventory': return <InventoryModule />;
+      case 'reports': return <div className="p-10 text-center">Módulo Reportes General</div>;
+      default: return null;
+    }
+  };
+
+  return (
+    <div className="flex h-screen bg-slate-50 font-sans text-slate-900">
+      
+      <aside className={`${sidebarOpen ? 'w-64' : 'w-20'} bg-slate-900 text-white transition-all duration-300 flex flex-col fixed h-full z-20`}>
+        <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800">
+          {sidebarOpen ? (
+            <div className="flex items-center gap-2 font-bold text-xl tracking-wider"><div className="w-8 h-8 bg-blue-600 rounded flex items-center justify-center">E</div>ECUTRACK</div>
+          ) : (
+            <div className="w-8 h-8 bg-blue-600 rounded flex items-center justify-center mx-auto">E</div>
+          )}
+        </div>
+
+        <nav className="flex-1 py-6 overflow-y-auto">
+          <ul className="space-y-1 px-2">
+            {menuItems.filter(item => item.roles.includes(userRole)).map((item) => (
+              <li key={item.id}>
+                <button
+                  onClick={() => setActiveModule(item.id)}
+                  className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors ${activeModule === item.id ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}
+                >
+                  <item.icon size={20} className="shrink-0" />
+                  {sidebarOpen && <span className="text-sm font-medium">{item.label}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </aside>
+
+      <div className={`flex-1 flex flex-col transition-all duration-300 ${sidebarOpen ? 'ml-64' : 'ml-20'}`}>
+        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-10 shadow-sm">
+          <button onClick={() => setSidebarOpen(!sidebarOpen)} className="text-slate-500 hover:text-slate-800"><Menu size={24} /></button>
+
+          <div className="flex items-center gap-6">
+            <div className="hidden md:flex items-center gap-2 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wide">Vista Simulada:</span>
+              <select 
+                value={userRole} 
+                onChange={(e) => {
+                    setUserRole(e.target.value);
+                    setActiveModule('dashboard'); // Reset al cambiar rol
+                }}
+                className="bg-transparent text-sm font-medium text-slate-700 outline-none cursor-pointer"
+              >
+                <option value="admin_it">Administrador IT</option>
+                <option value="monitoring_op">Operador Monitoreo</option>
+                <option value="ops_chief">Jefe Operaciones</option>
+                <option value="sales_chief">Jefe Ventas</option>
+                <option value="inventory_chief">Jefe Bodega</option>
+                <option value="product_chief">Jefe Producto</option>
+              </select>
+            </div>
+            <div className="flex items-center gap-3 pl-6 border-l border-slate-200">
+                <p className="text-sm font-bold text-slate-800">Usuario Activo</p>
+                <div className="w-10 h-10 bg-slate-800 rounded-full flex items-center justify-center text-white font-bold">UA</div>
+            </div>
+          </div>
+        </header>
+
+        <main className="p-8 overflow-y-auto">
+          {renderModule()}
+        </main>
+      </div>
+    </div>
+  );
+}
